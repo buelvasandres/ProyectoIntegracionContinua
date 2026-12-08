@@ -1,0 +1,41 @@
+os: linux
+dist: jammy
+language: minimal
+
+services:
+  - docker
+
+branches:
+  only:
+    - main
+    - develop
+    - /^feature\/.*$/
+
+before_install:
+  - docker --version
+  - docker compose version
+
+install:
+  - cp .env.example .env
+
+script:
+  - docker compose build
+  - docker compose up -d --wait
+  - |
+    for i in $(seq 1 15); do
+      curl -fsS localhost:5001/health && break
+      sleep 2
+    done
+  - curl -fsS localhost:5001/health
+  - |
+    curl -fsS localhost:5001/usuarios | grep Pablo
+  - |
+    curl -fsS -X POST localhost:5001/usuarios \
+      -H "Content-Type: application/json" \
+      -d '{"nombre":"Travis","apellido":"CI","edad":30,"sexo":"M"}'
+  - |
+    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM usuarios;"' | grep Travis
+
+after_script:
+  - docker compose logs --no-color --tail=50
+  - docker compose down -v
