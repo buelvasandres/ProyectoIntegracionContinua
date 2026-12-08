@@ -1,0 +1,47 @@
+# Pipeline de integración continua en GitHub Actions.
+# Reemplaza a CodeShip, que CloudBees retiró el 31 de enero de 2026.
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  pruebas:
+    name: Construir y probar los contenedores
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Crear el archivo .env
+        run: cp .env.example .env
+
+      - name: Construir las imágenes
+        run: docker compose build
+
+      - name: Levantar los servicios
+        run: docker compose up -d --wait
+
+      - name: Probar la API
+        env:
+          API_URL: http://localhost:5000
+          CI_NOMBRE: GitHubActions
+        run: sh ci/pruebas.sh
+
+      - name: Verificar el registro directamente en PostgreSQL
+        run: |
+          docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM usuarios;"' | tee /tmp/db.txt
+          grep -q GitHubActions /tmp/db.txt
+
+      - name: Mostrar los registros de los contenedores
+        if: always()
+        run: docker compose logs --no-color --tail=50
+
+      - name: Apagar y limpiar
+        if: always()
+        run: docker compose down -v
