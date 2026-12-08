@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/buelvasandres/ProyectoIntegracionContinua/actions/workflows/ci.yml/badge.svg)](https://github.com/buelvasandres/ProyectoIntegracionContinua/actions/workflows/ci.yml)
 
-Plataforma de dos contenedores que se comunican entre sí, con integración continua en Jenkins, Travis CI y GitHub Actions.
+Plataforma de dos contenedores que se comunican entre sí, con integración continua en Jenkins y GitHub Actions, y con Travis CI configurado.
 
 - **api**: aplicación web en PHP 8.2 (servidor integrado de PHP) que responde en el puerto 5000.
 - **db**: base de datos PostgreSQL 16, donde la API guarda y consulta la información.
@@ -57,14 +57,16 @@ Las respuestas tienen un campo `status` (`ok` o `error`). La creación valida qu
 
 ## Integración continua
 
-Todos los pipelines construyen las imágenes, levantan los dos contenedores y comprueban que la API responda, lea de PostgreSQL, escriba un registro nuevo y que ese registro quede guardado.
+Los pipelines construyen las imágenes, levantan los dos contenedores y comprueban que la API responda, lea de PostgreSQL, escriba un registro nuevo y que ese registro quede guardado.
 
 | Herramienta | Archivo de configuración | Dónde se ejecuta | Cuándo se ejecuta |
 | ----------- | ------------------------ | ---------------- | ----------------- |
 | Jenkins | `Jenkinsfile`, `docker-compose.ci.yml` | Servidor propio en Docker (carpeta `jenkins/`) | Escaneo periódico del repositorio (Multibranch Pipeline) |
-| Travis CI | `.travis.yml` | Máquinas virtuales de Travis CI | Cada push a `main`, `develop` o `feature/*` |
+| Travis CI | `.travis.yml` | Máquinas virtuales de Travis CI | Configurado para cada push a `main`, `develop` o `feature/*`; sin ejecución (ver nota) |
 | GitHub Actions | `.github/workflows/ci.yml` y `ci/pruebas.sh` | Máquinas virtuales de GitHub | Cada push a `main`, `develop` o `feature/**` y cada Pull Request |
 
+> **¿Y Travis CI?** El repositorio está activado en Travis CI y el archivo `.travis.yml` está listo, pero Travis CI ya no ofrece un plan de prueba gratuito y exige contratar un plan de pago para ejecutar builds. El equipo decidió no hacerlo; con activar un plan, el pipeline funciona sin cambios.
+>
 > **¿Y CodeShip?** No se implementó: CloudBees retiró CodeShip el 31 de enero de 2026 y ya no acepta cuentas nuevas. En su lugar se usa GitHub Actions, que es gratuito para repositorios públicos y no requiere cuentas adicionales. La justificación completa está en el documento de la entrega.
 
 ### Levantar Jenkins
