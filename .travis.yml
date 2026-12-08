@@ -12,6 +12,14 @@ branches:
     - /^feature\/.*$/
 
 before_install:
+  # Si la máquina virtual no trae el plugin de Compose, se instala.
+  - |
+    if ! docker compose version; then
+      mkdir -p ~/.docker/cli-plugins
+      curl -fsSL -o ~/.docker/cli-plugins/docker-compose \
+        https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64
+      chmod +x ~/.docker/cli-plugins/docker-compose
+    fi
   - docker --version
   - docker compose version
 
@@ -23,14 +31,14 @@ script:
   - docker compose up -d --wait
   - |
     for i in $(seq 1 15); do
-      curl -fsS localhost:5001/health && break
+      curl -fsS localhost:5000/health && break
       sleep 2
     done
-  - curl -fsS localhost:5001/health
+  - curl -fsS localhost:5000/health
   - |
-    curl -fsS localhost:5001/usuarios | grep Pablo
+    curl -fsS localhost:5000/usuarios | grep Pablo
   - |
-    curl -fsS -X POST localhost:5001/usuarios \
+    curl -fsS -X POST localhost:5000/usuarios \
       -H "Content-Type: application/json" \
       -d '{"nombre":"Travis","apellido":"CI","edad":30,"sexo":"M"}'
   - |
